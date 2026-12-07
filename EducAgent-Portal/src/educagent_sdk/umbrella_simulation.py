@@ -128,6 +128,19 @@ def public_simulation_view(scene: CausalScene, snapshot: CausalSceneSnapshot) ->
     def wet_pct(records) -> float:
         return 100 * sum(row.arrivals for row in records if row.pavement_wet == "yes") / config.population_size
 
+    comparison = []
+    if ready:
+        reference_records = compute_records(scene, config.reference_hypothesis_id, intervene=True)
+        reference_counts = _record_counts(reference_records)
+        for hypothesis in config.hypotheses:
+            records = compute_records(scene, hypothesis.hypothesis_id, intervene=True)
+            comparison.append({
+                "hypothesis_id": hypothesis.hypothesis_id,
+                "label": hypothesis.label,
+                "wet_pct": wet_pct(records),
+                "matches_reference": _record_counts(records) == reference_counts,
+            })
+
     return {
         "kind": config.kind, "model_version": config.model_version,
         "hypotheses": public_hypotheses,
@@ -145,6 +158,7 @@ def public_simulation_view(scene: CausalScene, snapshot: CausalSceneSnapshot) ->
         "minimum_hypotheses": config.minimum_hypotheses,
         "distinct_hypotheses_tried": len({run.hypothesis_id for run in snapshot.simulation_runs}),
         "ready_for_revision": ready,
+        "intervention_comparison": comparison,
         "reference_assumptions": hypotheses[config.reference_hypothesis_id].mechanism if ready else None,
         "reference_edges": [edge.model_dump() for edge in hypothesis_edges(config.reference_hypothesis_id)] if ready else None,
     }

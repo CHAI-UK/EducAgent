@@ -61,6 +61,7 @@ type UmbrellaSimulation = {
   minimum_hypotheses: number;
   distinct_hypotheses_tried: number;
   ready_for_revision: boolean;
+  intervention_comparison?: {hypothesis_id:string; label:string; wet_pct:number; matches_reference:boolean}[];
   reference_assumptions: string | null;
   reference_edges: SceneEdge[] | null;
 };
@@ -2331,7 +2332,7 @@ function CausalSceneWorkbench({
             </VStack>
             <SceneModelGraph scene={scene} edges={edges} />
             <RadioList
-              label="If everyone carried an umbrella on purpose, what would you expect?"
+              label="If the researcher made every person carry an umbrella, how often would the pavement be wet?"
               value={prediction}
               onChange={setPrediction}
               isDisabled={isWorking}
@@ -2539,6 +2540,7 @@ function DynamicUmbrellaWorkbench({scene, simulation, isWorking, canContinue, on
   const [edges, setEdges] = useState(scene.graph_edges.map(edgeKey));
   const [reflection, setReflection] = useState(scene.reflection ?? "");
   const [idea, setIdea] = useState("");
+  const [compatible, setCompatible] = useState<string[]>([]);
   const savedEdgesKey = scene.graph_edges.map(edgeKey).join("|");
   useEffect(() => {
     setHypothesisId(simulation.selected_hypothesis_id ?? "");
@@ -2555,12 +2557,21 @@ function DynamicUmbrellaWorkbench({scene, simulation, isWorking, canContinue, on
   const nodeLabel = (id:string) => scene.nodes.find(node => node.node_id === id)?.label ?? labelFromConceptId(id);
   const selectedEdges = scene.permitted_edges.filter(edge => edges.includes(edgeKey(edge)));
   const percent = (value:number) => `${value.toLocaleString("en-GB", {maximumFractionDigits:1})}%`;
+  const comparisons = simulation.intervention_comparison ?? [];
+  const compatibleModels = comparisons.filter(item => item.matches_reference);
+  const compatibilityMatches = compatible.length === compatibleModels.length
+    && compatibleModels.every(item => compatible.includes(item.hypothesis_id));
   const savedReflection = reflection.trim() || scene.reflection?.trim() || "";
   const observedRecords = <VStack gap={3}>
     <Heading level={2}>Start with the observed records</Heading>
     <Text>{scene.resources.records}</Text>
     <SceneRecordsTable records={scene.observed_records} label="Observed umbrella and pavement data" />
-    <Text type="supporting">These records come from the reference world. They do not by themselves select a causal explanation.</Text>
+    <Text type="supporting">All three example models can produce these same records.</Text>
+  </VStack>;
+  const graphGuide = <VStack gap={2}>
+    <Heading level={2}>Read a causal graph</Heading>
+    <Text>A node is something that can vary, like whether a lamp is on. An arrow such as Switch position → Lamp on means the model treats the switch as a direct cause of whether the lamp is on.</Text>
+    <Text>Each graph is one proposed explanation. Leaving out an arrow means that this model assumes no direct link there. If a link is uncertain, compare models with and without it. You can discuss other possible causes with the Tutor.</Text>
   </VStack>;
   const chooser = legal("select_hypothesis") && <VStack gap={3}>
     <RadioList label="Choose a hypothesis to test" value={hypothesisId} onChange={setHypothesisId}
@@ -2602,14 +2613,14 @@ function DynamicUmbrellaWorkbench({scene, simulation, isWorking, canContinue, on
         <SceneRecordsTable records={latestRun.reference_result_records} label="Calculated result from the independent reference world" />
       </VStack>
     </Grid>
-    <Text>The same intervention is applied to all arrivals, not just the recorded umbrella carriers. Matching one result does not uniquely establish a real-world causal graph.</Text>
+    <Text>The researcher sets umbrella carrying for every arrival. The test checks what changes downstream of umbrella carrying. An arrow pointing into umbrella carrying is bypassed.</Text>
   </VStack>;
 
   return <VStack gap={6} width="100%" style={{minWidth:0}}>
     <Heading level={1} type="display-3" textWrap="pretty">{scene.title}</Heading>
     {scene.phase === "hook" ? <VStack gap={3}>
       <Text>{scene.resources.hook}</Text>
-      <Text>You will test different explanations against one independent reference world. Your choices change the hypothesis, not that world.</Text>
+      <Text>You’ll compare possible explanations using one simulated experiment. The researcher makes every person in the simulation carry an umbrella, whatever the weather. You’ll see what this tells you about pavement wetness.</Text>
       <TextArea label="Why might umbrellas and wet pavement occur together?" value={idea} onChange={setIdea}
         description="Share an idea with the tutor, or open the data first." rows={3} maxLength={800}
         isDisabled={isWorking} width="100%" />
@@ -2624,7 +2635,7 @@ function DynamicUmbrellaWorkbench({scene, simulation, isWorking, canContinue, on
     {scene.phase !== "hook" && <Text weight="semibold" aria-live="polite">
       {simulation.distinct_hypotheses_tried} {simulation.distinct_hypotheses_tried === 1 ? "hypothesis" : "hypotheses"} tested · at least {simulation.minimum_hypotheses} required
     </Text>}
-    {scene.phase === "records" && chooser}
+    {scene.phase === "records" && <VStack gap={4}>{graphGuide}{chooser}</VStack>}
     {(scene.phase === "model" || scene.phase === "prediction") && <VStack gap={4}>
       <VStack gap={1}>
         <Heading level={2}>Your hypothesis: {selected?.label ?? "Choose an explanation"}</Heading>
@@ -2632,7 +2643,7 @@ function DynamicUmbrellaWorkbench({scene, simulation, isWorking, canContinue, on
       </VStack>
       <SceneModelGraph scene={scene} edges={scene.graph_edges.map(edgeKey)} title="Hypothesis being tested" />
       {scene.phase === "model" ? <VStack gap={3}>
-        <RadioList label="If everyone carried an umbrella on purpose, what do you predict?" value={prediction}
+        <RadioList label="If the researcher made every person carry an umbrella, how often would the pavement be wet?" value={prediction}
           onChange={setPrediction} isDisabled={isWorking} isRequired width="100%"
           description="Record your own guess before calculating either result. This prediction is not scored."
           htmlName={`scene.${scene.scene_id}.prediction`}>
@@ -2643,7 +2654,7 @@ function DynamicUmbrellaWorkbench({scene, simulation, isWorking, canContinue, on
           onClick={() => onSceneAction({kind:"submit_prediction", prediction_id:prediction})} /></HStack>
       </VStack> : <VStack gap={3}>
         <Text weight="semibold">Your recorded prediction: {predictionLabel(scene.prediction_id)}</Text>
-        <Text>Give everyone an umbrella in both models. Each model uses its own rules to calculate what happens.</Text>
+        <Text>Set umbrella carrying to yes for all 240 arrivals in both models. Keep each model’s rules for the other variables.</Text>
         <HStack><Button label="Run intervention" variant="primary"
           isDisabled={isWorking || changedHypothesis || !legal("run_intervention")}
           onClick={() => onSceneAction({kind:"run_intervention", intervention_action_id:scene.intervention.action_id})} /></HStack>
@@ -2675,16 +2686,31 @@ function DynamicUmbrellaWorkbench({scene, simulation, isWorking, canContinue, on
       </VStack>
     </Collapsible>}
 
-    {simulation.ready_for_revision && simulation.reference_assumptions && <VStack gap={3}>
-      <Heading level={2}>The reference-world assumptions</Heading>
+    {latestRun && comparisons.length > 0 && (scene.phase === "comparison" || scene.phase === "revision") && <VStack gap={3}>
+      <Heading level={2}>Which explanations still fit?</Heading>
+      <Text>The fixed simulation found wet pavement for {percent(latestRun.reference_wet_pct)} of arrivals. Compare that with the calculated results for all three example models.</Text>
+      {scene.phase === "comparison" ? <>
+        <CheckboxList label="Select every model that gives the same result" value={compatible}
+          onChange={setCompatible} isDisabled={isWorking} width="100%" hasDividers>
+          {comparisons.map(item => <CheckboxListItem key={item.hypothesis_id} value={item.hypothesis_id}
+            label={`${item.label} · ${percent(item.wet_pct)} wet pavement`} />)}
+        </CheckboxList>
+        {compatible.length > 0 && <Text role="status">{compatibilityMatches
+          ? "You found every match. More than one explanation fits this result."
+          : "Compare each percentage with the fixed result and include every match."}</Text>}
+      </> : comparisons.map(item => <Text key={item.hypothesis_id}>{item.label} · {percent(item.wet_pct)} wet pavement</Text>)}
+      <Text>Making everyone carry an umbrella cannot show whether wet pavement makes people pick one up. To test that direction, you would need to change the pavement’s wetness and observe umbrella carrying. This experiment also leaves both proposed effects of rain untested.</Text>
+    </VStack>}
+    {simulation.ready_for_revision && simulation.reference_assumptions && (scene.phase === "comparison" || scene.phase === "revision") && <VStack gap={3}>
+      <Heading level={2}>Draw a graph from supplied assumptions</Heading>
+      <Text>For this separate graph exercise, suppose the following rules hold in the teaching world. Treat them as given when drawing your arrows.</Text>
       <Text>{simulation.reference_assumptions}</Text>
-      <Text type="supporting">These rules were supplied for this teaching world, not discovered from your selected hypothesis or one matching test.</Text>
+      <Text type="supporting">Include only the direct links described in these assumptions.</Text>
     </VStack>}
     {scene.phase === "comparison" && simulation.ready_for_revision && legal("submit_revision") && <VStack gap={4}>
-      <Heading level={2}>Explain the comparison</Heading>
       {referenceEditor}
-      <TextArea label="What changed between the hypotheses, and what stayed fixed?" value={reflection} onChange={setReflection}
-        description="Compare your prediction with the calculated results, then represent the supplied reference-world assumptions above. Your note is not scored."
+      <TextArea label="What can you conclude from this experiment, and what is still uncertain?" value={reflection} onChange={setReflection}
+        description="Use the model comparison above to explain your reasoning. This note is unscored."
         rows={3} maxLength={800} isDisabled={isWorking} width="100%" />
       <HStack><Button label="Record my explanation" variant="primary"
         isDisabled={isWorking || selectedEdges.length === 0 || reflection.trim() === ""}

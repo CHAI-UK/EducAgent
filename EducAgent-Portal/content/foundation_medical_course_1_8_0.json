@@ -556,7 +556,7 @@
     {
       "resource_id": "scene.rain-umbrella.prediction",
       "kind": "question",
-      "text": "Use your selected hypothesis and its rule to predict whether wet pavement would be more common, less common or unchanged if everyone carried an umbrella. This prediction is unscored.",
+      "text": "Suppose the researcher makes every person carry an umbrella, regardless of why they would usually carry one. Under the selected model, would wet pavement be more common, less common or just as common? This prediction is unscored.",
       "claim_ids": [
         "intervention-deliberately-sets",
         "scene.rain-umbrella.synthetic-world"
@@ -566,7 +566,7 @@
     {
       "resource_id": "scene.rain-umbrella.intervention",
       "kind": "question",
-      "text": "An intervention actively sets a variable instead of only recording it. Make all 240 people carry an umbrella, using the same background cases. The server calculates the outcome for your selected hypothesis and for a fixed reference world separately. Changing your hypothesis does not change that reference world.",
+      "text": "The researcher sets umbrella carrying to yes for all 240 arrivals, regardless of the weather or the usual rule for carrying. Each model keeps its rules for the other variables and calculates how often the pavement is wet.",
       "claim_ids": [
         "intervention-deliberately-sets",
         "scene.rain-umbrella.synthetic-world"
@@ -596,7 +596,7 @@
     {
       "resource_id": "scene.rain-umbrella.explanation",
       "kind": "explanation",
-      "text": "Each hypothesis includes arrows and a rule for generating the variable values. Changing the hypothesis changes its calculated prediction while the reference world stays fixed. In the reference world, rain causes both umbrella carrying and wet pavement. Giving everyone an umbrella therefore leaves wetness at 96 of 240 arrivals (40%). The reverse-causation hypothesis also predicts unchanged wetness, so agreement with this intervention does not identify a unique graph. The final graph check asks you to represent the reference world's stated assumptions. Predictions and reflections are unscored.",
+      "text": "Each hypothesis includes arrows and a rule for generating the variable values. Changing the hypothesis changes its calculated prediction while the reference world stays fixed. In the reference world, rain causes both umbrella carrying and wet pavement. Making everyone carry an umbrella therefore leaves wetness at 96 of 240 arrivals (40%). The reverse-causation hypothesis also predicts unchanged wetness, so agreement with this intervention does not identify a unique graph. The final graph check asks you to represent the reference world's stated assumptions. Predictions and reflections are unscored.",
       "claim_ids": [
         "scene.rain-umbrella.synthetic-world",
         "records-show-association",
@@ -4505,17 +4505,17 @@
           {
             "hypothesis_id": "rain-common-cause",
             "label": "Rain causes both",
-            "mechanism": "It rains for 96 of 240 arrivals. For each arrival, umbrella carrying and pavement wetness match the rain value. Giving everyone an umbrella replaces only the usual rule for umbrella carrying."
+            "mechanism": "It rains for 96 of 240 arrivals. For each arrival, umbrella carrying and pavement wetness match the rain value. Making everyone carry an umbrella replaces only the usual rule for umbrella carrying."
           },
           {
             "hypothesis_id": "umbrella-causes-wet",
             "label": "Umbrellas cause wet pavement",
-            "mechanism": "People carry an umbrella in 96 of 240 arrivals. Pavement wetness matches umbrella carrying. Giving everyone an umbrella replaces the usual rule for carrying; wetness still follows the carrying value."
+            "mechanism": "People carry an umbrella in 96 of 240 arrivals. Pavement wetness matches umbrella carrying. Making everyone carry an umbrella replaces the usual rule for carrying; wetness still follows the carrying value."
           },
           {
             "hypothesis_id": "wet-causes-umbrella",
             "label": "Wet pavement causes umbrella carrying",
-            "mechanism": "The pavement is wet for 96 of 240 arrivals. Umbrella carrying matches pavement wetness. Giving everyone an umbrella replaces the usual rule for carrying and leaves the rule for wetness unchanged."
+            "mechanism": "The pavement is wet for 96 of 240 arrivals. Umbrella carrying matches pavement wetness. Making everyone carry an umbrella replaces the usual rule for carrying and leaves the rule for wetness unchanged."
           }
         ],
         "reference_hypothesis_id": "rain-common-cause",
